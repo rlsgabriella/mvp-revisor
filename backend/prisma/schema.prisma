@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Usuario {
+  id          String   @id @default(cuid())
+  clerkUserId String   @unique
+  nome        String
+  email       String   @unique
+  telefone    String?
+  criadoEm   DateTime @default(now())
+  pedidos     Pedido[]
+}
+
+model Pedido {
+  id               String   @id @default(cuid())
+  usuarioId        String?
+  usuario          Usuario? @relation(fields: [usuarioId], references: [id])
+  emailCliente     String?
+  whatsappCliente  String?
+  status           String   @default("preview")  // preview | pago | done | erro
+  previewJson      Json?
+  cvOriginalTexto  String?  // texto extraído do PDF — apagado após reescrita (LGPD)
+  cvOtimizadoTexto String?
+  pdfPath          String?
+  stripeSessionId  String?  @unique
+  criadoEm        DateTime @default(now())
+  atualizadoEm    DateTime @updatedAt
+}
