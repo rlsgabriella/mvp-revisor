@@ -1,5 +1,4 @@
 import { Routes, Route } from 'react-router-dom'
-import { useUser } from '@clerk/clerk-react'
 import Navbar from './components/Navbar.jsx'
 import Home from './pages/Home.jsx'
 import Preview from './pages/Preview.jsx'

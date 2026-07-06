@@ -5,6 +5,8 @@ import { prisma } from '../lib/prisma.js'
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 const router = Router()
 
+// Aparência do Stripe Checkout configurada no Stripe Dashboard → Settings → Branding
+// (cor primária #6366f1, fundo #0a0a1a, logo da marca)
 // POST /api/checkout
 // Coleta e-mail e WhatsApp, cria Stripe Checkout Session (card + pix), retorna URL
 router.post('/checkout', async (req, res) => {
@@ -28,28 +30,11 @@ router.post('/checkout', async (req, res) => {
       return res.status(400).json({ error: 'Este pedido já foi processado ou está em andamento.' })
     }
 
-    const valorCentavos = Math.round(
-      parseFloat(process.env.STRIPE_PRICE_BRL || '29.90') * 100
-    )
-
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      currency: 'brl',
       payment_method_types: ['card'],
       customer_email: email,
-      line_items: [
-        {
-          price_data: {
-            currency: 'brl',
-            unit_amount: valorCentavos,
-            product_data: {
-              name: 'CV Otimizado por IA',
-              description: 'Currículo completamente reescrito com inteligência artificial',
-            },
-          },
-          quantity: 1,
-        },
-      ],
+      line_items: [{ price: process.env.STRIPE_PRICE_AVULSO, quantity: 1 }],
       success_url: `${process.env.CLIENT_URL}/resultado?pedidoId=${pedidoId}`,
       cancel_url: `${process.env.CLIENT_URL}/cancelado?pedidoId=${pedidoId}`,
       metadata: { pedidoId },

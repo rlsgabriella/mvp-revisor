@@ -8,6 +8,8 @@ import checkoutRouter from './routes/checkout.js'
 import checkoutAssinaturaRouter from './routes/checkout-assinatura.js'
 import { webhookHandler } from './routes/webhook.js'
 import resultRouter from './routes/result.js'
+import planoRouter from './routes/plano.js'
+import adminRouter from './routes/admin.js'
 
 const app = express()
 
@@ -26,6 +28,8 @@ app.use('/api', analyzeRouter)
 app.use('/api', checkoutRouter)
 app.use('/api', checkoutAssinaturaRouter)
 app.use('/api', resultRouter)
+app.use('/api', planoRouter)
+app.use('/api', adminRouter)
 
 app.get('/api/health', (_, res) => res.json({ ok: true }))
 

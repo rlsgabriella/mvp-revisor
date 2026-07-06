@@ -1,9 +1,13 @@
+// DESENVOLVIMENTO: para receber eventos do Stripe localmente é OBRIGATÓRIO ter
+// este comando rodando em terminal separado antes de testar pagamentos:
+//   stripe listen --forward-to localhost:3001/api/webhook
+// O STRIPE_WEBHOOK_SECRET no .env deve vir do whsec_... impresso pelo comando acima.
+
 import Stripe from 'stripe'
 import { prisma } from '../lib/prisma.js'
 import { reescreverCvCompleto } from '../services/gemini.js'
 import { gerarPdf } from '../services/pdf.js'
 import { enviarEmailCvPronto, enviarEmailErro } from '../services/email.js'
-import { enviarWhatsApp } from '../services/whatsapp.js'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 
@@ -20,26 +24,45 @@ export async function webhookHandler(req, res) {
     return res.status(400).send(`Webhook Error: ${err.message}`)
   }
 
-  if (event.type !== 'checkout.session.completed') {
-    return res.json({ received: true })
-  }
-
-  const session = event.data.object
-  const pedidoId = session.metadata?.pedidoId
-
-  if (!pedidoId) {
-    console.error('[Webhook] pedidoId ausente nos metadata da session:', session.id)
-    return res.status(400).json({ error: 'pedidoId não encontrado nos metadata.' })
-  }
-
-  // Responde 200 imediatamente para o Stripe não retentar
+  // Responde 200 imediatamente para TODOS os eventos — Stripe não retentará
   res.json({ received: true })
 
-  // Processamento assíncrono — falha aqui não afeta a confirmação ao Stripe
-  processarPedido(pedidoId, session).catch(err =>
-    console.error('[Webhook] Erro no processamento assíncrono:', err)
-  )
+  // Despacha processamento assíncrono por tipo de evento
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const session = event.data.object
+      if (session.mode === 'payment') {
+        const pedidoId = session.metadata?.pedidoId
+        if (pedidoId) {
+          processarPedido(pedidoId, session).catch(err =>
+            console.error('[Webhook] Erro processarPedido:', err)
+          )
+        } else {
+          console.error('[Webhook] payment session sem pedidoId nos metadata:', session.id)
+        }
+      } else if (session.mode === 'subscription') {
+        ativarAssinatura(session).catch(err =>
+          console.error('[Webhook] Erro ativarAssinatura:', err)
+        )
+      }
+      break
+    }
+    case 'customer.subscription.updated':
+      atualizarAssinatura(event.data.object).catch(err =>
+        console.error('[Webhook] Erro atualizarAssinatura:', err)
+      )
+      break
+    case 'customer.subscription.deleted':
+      cancelarAssinatura(event.data.object).catch(err =>
+        console.error('[Webhook] Erro cancelarAssinatura:', err)
+      )
+      break
+    default:
+      // Eventos não tratados são ignorados silenciosamente
+  }
 }
+
+// ── Pagamento avulso ──────────────────────────────────────────────
 
 async function processarPedido(pedidoId, session) {
   const pedido = await prisma.pedido.findUnique({ where: { id: pedidoId } })
@@ -55,22 +78,24 @@ async function processarPedido(pedidoId, session) {
     return
   }
 
-  // Atualiza para "pago" — a geração completa começa agora
-  await prisma.pedido.update({
-    where: { id: pedidoId },
-    data: { status: 'pago' },
-  })
+  await prisma.pedido.update({ where: { id: pedidoId }, data: { status: 'pago' } })
 
   try {
     if (!pedido.cvOriginalTexto) {
-      throw new Error('Texto original do CV não encontrado no pedido.')
+      throw new Error('cvOriginalTexto ausente no pedido — texto do CV não foi salvo no analyze.')
     }
 
-    // a. Gera CV reescrito completo com Gemini
+    // a. Reescrita com Gemini
+    const t0 = Date.now()
+    console.log('[Webhook] Iniciando reescrita com Gemini...', new Date().toISOString())
     const cvOtimizado = await reescreverCvCompleto(pedido.cvOriginalTexto)
+    console.log(`[Webhook] Reescrita concluida em ${Date.now() - t0}ms`)
 
-    // b. Gera PDF com Puppeteer
+    // b. Gera PDF com PDFKit
+    const t1 = Date.now()
+    console.log('[Webhook] Iniciando geracao do PDF...')
     const pdfPath = await gerarPdf(cvOtimizado, pedidoId)
+    console.log(`[Webhook] PDF gerado em ${Date.now() - t1}ms — path: ${pdfPath}`)
 
     // c. Salva resultado e limpa texto original (LGPD)
     await prisma.pedido.update({
@@ -79,28 +104,21 @@ async function processarPedido(pedidoId, session) {
         status: 'done',
         cvOtimizadoTexto: JSON.stringify(cvOtimizado),
         pdfPath,
-        cvOriginalTexto: null, // LGPD: remove texto original após processar
+        cvOriginalTexto: null,
       },
     })
 
-    // d. Notifica por e-mail via Resend
+    // d. Notifica por e-mail via Resend (com PDF em anexo)
     if (pedido.emailCliente) {
       await enviarEmailCvPronto({
         email: pedido.emailCliente,
-        nome: cvOtimizado.nome,
+        nome:  cvOtimizado.nome,
         pedidoId,
+        pdfPath,
       }).catch(err => console.error('[Webhook] Erro ao enviar e-mail:', err))
     }
 
-    // e. Notifica por WhatsApp via WAHA (POST HTTP direto — sem n8n)
-    if (pedido.whatsappCliente) {
-      await enviarWhatsApp({
-        whatsapp: pedido.whatsappCliente,
-        mensagem: `✅ Olá, ${cvOtimizado.nome?.split(' ')[0] || ''}! Seu currículo otimizado por IA está pronto.\n\nBaixe agora: ${process.env.CLIENT_URL}/resultado?pedidoId=${pedidoId}`,
-      }).catch(err => console.error('[Webhook] Erro ao enviar WhatsApp:', err))
-    }
-
-    console.log('[Webhook] Pedido processado com sucesso:', pedidoId)
+    console.log(`[Webhook] Pedido ${pedidoId} processado com sucesso. Total: ${Date.now() - t0}ms`)
   } catch (err) {
     console.error('[Webhook] Erro ao processar pedido:', pedidoId, err)
 
@@ -113,4 +131,57 @@ async function processarPedido(pedidoId, session) {
       await enviarEmailErro({ email: pedido.emailCliente }).catch(() => {})
     }
   }
+}
+
+// ── Assinatura mensal ─────────────────────────────────────────────
+
+async function ativarAssinatura(session) {
+  const usuarioId = session.metadata?.usuarioId
+  if (!usuarioId) {
+    console.error('[Webhook] subscription session sem usuarioId nos metadata:', session.id)
+    return
+  }
+
+  let assinaturaAteEm = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+  if (session.subscription) {
+    try {
+      const sub = await stripe.subscriptions.retrieve(session.subscription)
+      assinaturaAteEm = new Date(sub.current_period_end * 1000)
+    } catch (err) {
+      console.error('[Webhook] Nao foi possivel buscar subscription, usando estimativa 30d:', err.message)
+    }
+  }
+
+  await prisma.usuario.update({
+    where: { id: usuarioId },
+    data: { plano: 'pro', assinaturaAtiva: true, stripeCustomerId: session.customer, assinaturaAteEm },
+  })
+  console.log('[Webhook] Assinatura Pro ativada para usuario:', usuarioId)
+}
+
+async function atualizarAssinatura(subscription) {
+  const customerId = subscription.customer
+  if (!customerId) return
+
+  const ativa = ['active', 'trialing'].includes(subscription.status)
+  const assinaturaAteEm = subscription.current_period_end
+    ? new Date(subscription.current_period_end * 1000)
+    : null
+
+  await prisma.usuario.updateMany({
+    where: { stripeCustomerId: customerId },
+    data: { plano: ativa ? 'pro' : 'free', assinaturaAtiva: ativa, assinaturaAteEm: ativa ? assinaturaAteEm : null },
+  })
+  console.log(`[Webhook] Assinatura atualizada: customer=${customerId} status=${subscription.status}`)
+}
+
+async function cancelarAssinatura(subscription) {
+  const customerId = subscription.customer
+  if (!customerId) return
+
+  await prisma.usuario.updateMany({
+    where: { stripeCustomerId: customerId },
+    data: { plano: 'free', assinaturaAtiva: false, assinaturaAteEm: null },
+  })
+  console.log('[Webhook] Assinatura cancelada: customer=', customerId)
 }

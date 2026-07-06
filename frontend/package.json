@@ -10,6 +10,7 @@
   "dependencies": {
     "@clerk/clerk-react": "^5",
     "framer-motion": "^12.42.2",
+    "lucide-react": "^1.23.0",
     "react": "^18",
     "react-dom": "^18",
     "react-router-dom": "^6"

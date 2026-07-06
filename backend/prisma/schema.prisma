@@ -9,13 +9,17 @@ datasource db {
 }
 
 model Usuario {
-  id          String   @id @default(cuid())
-  clerkUserId String   @unique
-  nome        String
-  email       String   @unique
-  telefone    String?
-  criadoEm   DateTime @default(now())
-  pedidos     Pedido[]
+  id               String    @id @default(cuid())
+  clerkUserId      String    @unique
+  nome             String
+  email            String    @unique
+  telefone         String?
+  plano            String    @default("free")  // free | pro
+  assinaturaAtiva  Boolean   @default(false)
+  assinaturaAteEm  DateTime?
+  stripeCustomerId String?
+  criadoEm        DateTime  @default(now())
+  pedidos          Pedido[]
 }
 
 model Pedido {

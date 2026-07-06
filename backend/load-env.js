@@ -1,7 +1,9 @@
 import dotenv from 'dotenv'
 import { fileURLToPath } from 'url'
+import { dirname, resolve } from 'path'
 
-// Carrega o .env da raiz do monorepo (mvp-revisor/.env).
-// Este módulo deve ser o PRIMEIRO import em index.js para que
-// process.env esteja populado quando os demais módulos forem avaliados.
-dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
+// PRIMEIRO import em index.js — popula process.env antes de qualquer módulo de serviço.
+// Aponta explicitamente para backend/.env via __dirname, independente de onde o processo
+// foi iniciado (raiz ou backend/).
+const __dirname = dirname(fileURLToPath(import.meta.url))
+dotenv.config({ path: resolve(__dirname, '.env') })

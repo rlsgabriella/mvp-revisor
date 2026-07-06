@@ -1,43 +1,48 @@
 import { SignInButton, SignedIn, SignedOut, UserButton } from '@clerk/clerk-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { usePlano } from '../hooks/usePlano.js'
 
 export default function Navbar() {
-  const { pathname } = useLocation()
-  const isDark = pathname === '/'
+  const { assinaturaAtiva } = usePlano()
 
   return (
-    <nav className={`navbar ${isDark ? 'navbar-dark' : ''}`}>
+    <nav className="navbar">
       <div className="navbar-inner">
-        <Link to="/" className={`logo ${isDark ? 'logo-dark' : ''}`} style={{ textDecoration: 'none' }}>
-          📄 Revisor<span>IA</span>
+        <Link to="/" className="logo" style={{ textDecoration: 'none' }}>
+          Revisor<span>IA</span>
         </Link>
-        <div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem' }}>
           <SignedOut>
             <SignInButton mode="modal">
-              <button
-                className="btn"
-                style={isDark ? {
-                  padding: '.45rem 1rem',
-                  fontSize: '.88rem',
-                  background: 'rgba(255,255,255,.1)',
-                  color: 'rgba(255,255,255,.9)',
-                  border: '1px solid rgba(255,255,255,.2)',
-                  borderRadius: '8px',
-                } : {
-                  padding: '.45rem 1rem',
-                  fontSize: '.88rem',
-                  background: 'white',
-                  color: 'var(--blue)',
-                  border: '2px solid var(--blue)',
-                  borderRadius: '8px',
-                }}
-              >
+              <button className="btn" style={{
+                padding: '.4rem 1rem',
+                fontSize: '.88rem',
+                background: 'rgba(255,255,255,.08)',
+                color: 'rgba(255,255,255,.88)',
+                border: '1px solid rgba(255,255,255,.18)',
+                borderRadius: '8px',
+                fontFamily: 'inherit',
+              }}>
                 Entrar
               </button>
             </SignInButton>
           </SignedOut>
+
           <SignedIn>
-            <UserButton afterSignOutUrl="/" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '.55rem' }}>
+              {assinaturaAtiva && (
+                <span style={{
+                  fontSize: '.7rem', fontWeight: 700, letterSpacing: '.05em',
+                  padding: '.18rem .6rem', borderRadius: '999px',
+                  background: 'linear-gradient(135deg,#6366f1,#a855f7)',
+                  color: '#fff',
+                }}>
+                  PRO
+                </span>
+              )}
+              <UserButton afterSignOutUrl="/" />
+            </div>
           </SignedIn>
         </div>
       </div>

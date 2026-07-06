@@ -1,0 +1,82 @@
+/* ── Aurora background — blobs animados ─────────────────────────────── */
+.aurora-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #0a0a1a;
+}
+
+.aurora-blob {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+.ab-1 {
+  width: 900px; height: 700px;
+  top: -20%; left: -18%;
+  background: radial-gradient(ellipse at 42% 56%,
+    rgba(76,29,149,.9)  0%,
+    rgba(30,27,75,.45)  45%,
+    transparent         70%);
+  filter: blur(80px);
+  animation: auroraFloat1 22s ease-in-out infinite;
+}
+
+.ab-2 {
+  width: 750px; height: 750px;
+  top: 5%; right: -22%;
+  background: radial-gradient(ellipse at 58% 42%,
+    rgba(99,102,241,.75) 0%,
+    rgba(168,85,247,.35) 45%,
+    transparent          70%);
+  filter: blur(90px);
+  animation: auroraFloat2 28s ease-in-out infinite;
+}
+
+.ab-3 {
+  width: 650px; height: 550px;
+  bottom: 0%; left: 15%;
+  background: radial-gradient(ellipse at 50% 55%,
+    rgba(124,58,237,.65) 0%,
+    rgba(30,27,75,.3)    55%,
+    transparent          72%);
+  filter: blur(75px);
+  animation: auroraFloat3 19s ease-in-out infinite;
+}
+
+.ab-4 {
+  width: 520px; height: 420px;
+  top: 38%; left: 38%;
+  background: radial-gradient(ellipse at 50% 50%,
+    rgba(139,92,246,.45) 0%,
+    transparent          62%);
+  filter: blur(60px);
+  animation: auroraFloat4 16s ease-in-out infinite;
+}
+
+@keyframes auroraFloat1 {
+  0%, 100% { transform: translate(0,    0   ) scale(1); }
+  33%       { transform: translate(8%,   5%  ) scale(1.06); }
+  66%       { transform: translate(-5%,  8%  ) scale(.96); }
+}
+
+@keyframes auroraFloat2 {
+  0%, 100% { transform: translate(0,    0   ) scale(1); }
+  38%       { transform: translate(-7%,  -5% ) scale(1.09); }
+  72%       { transform: translate(5%,   6%  ) scale(.94); }
+}
+
+@keyframes auroraFloat3 {
+  0%, 100% { transform: translate(0,    0   ) scale(1); }
+  28%       { transform: translate(-9%,  3%  ) scale(1.05); }
+  60%       { transform: translate(6%,   -6% ) scale(1.02); }
+}
+
+@keyframes auroraFloat4 {
+  0%, 100% { transform: translate(0,    0   ) scale(1); }
+  50%       { transform: translate(-6%,  6%  ) scale(1.12); }
+}

@@ -12,7 +12,7 @@ const UPLOAD_DIR = join(__dirname, '../uploads')
 mkdirSync(UPLOAD_DIR, { recursive: true })
 
 // pdf-parse é CJS — createRequire evita o carregamento de arquivos de teste do pacote
-const require = createRequire(import.meta.url)
+const require  = createRequire(import.meta.url)
 const pdfParse = require('pdf-parse/lib/pdf-parse.js')
 
 const upload = multer({
@@ -27,7 +27,7 @@ const upload = multer({
 const router = Router()
 
 // POST /api/analyze
-// Extrai texto do PDF, analisa com Gemini (barato), cria Pedido {status:"preview"}
+// Extrai texto do PDF, analisa com Gemini (preview), cria Pedido {status:"preview"}
 // Não requer auth — fluxo anônimo permitido antes do pagamento
 router.post('/analyze', upload.single('cv'), async (req, res) => {
   if (!req.file) {
@@ -35,12 +35,12 @@ router.post('/analyze', upload.single('cv'), async (req, res) => {
   }
 
   const filePath = req.file.path
-  const apagar = () => unlink(filePath, () => {})
+  const apagar   = () => unlink(filePath, () => {})
 
   try {
     const dataBuffer = readFileSync(filePath)
-    const pdfData = await pdfParse(dataBuffer)
-    const cvTexto = pdfData.text?.trim()
+    const pdfData    = await pdfParse(dataBuffer)
+    const cvTexto    = pdfData.text?.trim()
 
     if (!cvTexto || cvTexto.length < 100) {
       apagar()
@@ -53,9 +53,9 @@ router.post('/analyze', upload.single('cv'), async (req, res) => {
 
     const pedido = await prisma.pedido.create({
       data: {
-        status: 'preview',
+        status:         'preview',
         previewJson,
-        cvOriginalTexto: cvTexto, // armazenado para reescrita após pagamento
+        cvOriginalTexto: cvTexto, // salvo para reescrita após pagamento (LGPD: apagado no webhook após reescrita)
       },
     })
 

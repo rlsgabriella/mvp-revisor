@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  envDir: '..', // lê .env da raiz do monorepo
+  envDir: '.', // lê .env de frontend/ (variáveis VITE_*)
   plugins: [react()],
   server: {
     proxy: {

@@ -36,20 +36,49 @@ export async function analisarCvPreview(cvTexto) {
     generationConfig: { responseMimeType: 'application/json' },
   })
 
-  const prompt = `Analise o currículo abaixo e retorne APENAS um JSON válido (sem markdown, sem blocos de código) com este formato exato:
+  const prompt = `Você é um recrutador sênior especializado em tecnologia com 15 anos de experiência contratando para empresas como Nubank, iFood, Mercado Livre, e startups brasileiras de alto crescimento. Você conhece profundamente os algoritmos ATS usados no Brasil.
+
+Analise o currículo abaixo com olhar crítico e HONESTO. Não elogie o que não merece elogio. Não invente informações que não estão no currículo.
+
+REGRAS IMPORTANTES:
+- Baseie a análise APENAS no que está escrito no currículo — nunca invente conquistas, métricas ou informações
+- Seja específico: cite seções ou trechos reais do CV ao apontar problemas
+- Score honesto: CVs sem métricas quantificadas NUNCA passam de 75. CVs com erros graves ficam abaixo de 50.
+- NUNCA dê score acima de 88 — nenhum CV é perfeito
+
+Retorne APENAS um JSON válido (sem markdown, sem texto fora do JSON):
 {
-  "score": <número de 0 a 100>,
-  "pontosFracos": ["<ponto fraco 1>", "<ponto fraco 2>", "<ponto fraco 3>"],
-  "exemploMelhoria": {
-    "original": "<trecho original do CV>",
-    "melhorado": "<versão melhorada do mesmo trecho>"
+  "score": <0-100>,
+  "scorePorCriterio": {
+    "impactoResultados": <0-25, peso maior: sem números/métricas perde muito aqui>,
+    "clarezaObjetividade": <0-20>,
+    "otimizacaoATS": <0-20, palavras-chave técnicas, formatação legível por máquina>,
+    "progressaoCarreira": <0-20, trajetória lógica e crescimento visível>,
+    "diferenciacaoMercado": <0-15, o que torna esse profissional único>
   },
-  "resumo": "<1 frase de diagnóstico geral do currículo>"
+  "nivelProfissional": "<Junior | Pleno | Sênior | Especialista> baseado no conteúdo real",
+  "resumo": "<2-3 frases diretas: o que está bom E o que está custando oportunidades>",
+  "pontosFracos": [
+    "<problema específico citando trecho real do CV>",
+    "<problema específico citando trecho real do CV>",
+    "<problema específico citando trecho real do CV>"
+  ],
+  "alertasATS": [
+    "<problema que faz o CV ser filtrado automaticamente antes de chegar ao humano — só inclua se realmente existir no CV>"
+  ],
+  "exemploMelhoria": {
+    "original": "<trecho LITERAL copiado do CV que está fraco>",
+    "melhorado": "<versão reescrita com verbo de ação + contexto + resultado mensurável — baseado no que JÁ ESTÁ no CV, sem inventar>",
+    "porqueEMelhor": "<explicação em 1 linha do que mudou>"
+  },
+  "proximosPassos": [
+    "<ação concreta e prioritária que o profissional deve fazer AGORA>",
+    "<segunda ação>",
+    "<terceira ação>"
+  ]
 }
 
-Critérios de pontuação: clareza, objetividade, uso de verbos de ação, resultados quantificados, formatação e relevância das informações.
-
-Currículo:
+Currículo para análise:
 ${cvTexto}`
 
   const result = await comRetry(() => model.generateContent(prompt))
@@ -63,7 +92,9 @@ export async function reescreverCvCompleto(cvTexto) {
     generationConfig: { responseMimeType: 'application/json' },
   })
 
-  const prompt = `Você é um especialista em recrutamento e desenvolvimento de carreira. Reescreva o currículo abaixo de forma completa, profissional e impactante. Use verbos de ação, quantifique conquistas quando possível e organize de forma clara.
+  const prompt = `REGRA CRÍTICA: Reescreva com base APENAS nas informações que já estão no currículo. NÃO invente métricas, números, conquistas ou responsabilidades que não foram mencionadas. Se não há números no original, use linguagem de impacto sem inventar percentuais. O objetivo é reescrever melhor o que existe, não criar um currículo fictício.
+
+Você é um especialista em recrutamento e desenvolvimento de carreira. Reescreva o currículo abaixo de forma completa, profissional e impactante. Use verbos de ação, quantifique conquistas apenas quando os números JÁ ESTIVEREM no currículo original, e organize de forma clara.
 
 Retorne APENAS um JSON válido (sem markdown) com este formato:
 {
