@@ -5,3 +5,8 @@ backend/pdfs/
 backend/prisma/migrations/
 dist/
 .DS_Store
+
+# Claude Code internals
+.agents/
+skills-lock.json
+.claude/
